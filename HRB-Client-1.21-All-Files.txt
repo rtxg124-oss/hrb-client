@@ -1050,7 +1050,9 @@ public class CustomAssetManager {
     public String getSwordPath() { return swordPath; }
     public void setSwordPath(String swordPath) { this.swordPath = swordPath == null ? "" : swordPath; }
     public String getSwordTarget() { return swordTarget; }
-    public void setSwordTarget(String swordTarget) { this.swordTarget = sword
+   public void setSwordTarget(String swordTarget) { this.swordTarget = swordTarget; }
+}
+
 ==================== FILE: src/main/java/dev/hrbclient/gui/ClickGuiScreen.java ====================
 package dev.hrbclient.gui;
 
@@ -1351,5 +1353,306 @@ package dev.hrbclient.mixin;
 import dev.hrbclient.HrbClient;
 import dev.hrbclient.module.impl.ZoomModule;
 import net.minecraft.client.render.Camera
+==================== FILE: src/main/java/dev/hrbclient/mixin/GameRendererMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.HrbClient;
+import dev.hrbclient.module.impl.ZoomModule;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(GameRenderer.class)
+public class GameRendererMixin {
+    @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
+    private void hrbclient$zoomFov(Camera camera, float tickDelta, boolean changingFov, CallbackInfoReturnable<Double> cir) {
+        if (ZoomModule.active && HrbClient.MODULES != null && HrbClient.MODULES.zoom.isEnabled()) {
+            cir.setReturnValue(cir.getReturnValue() * HrbClient.MODULES.zoom.fovMultiplier);
+        }
+    }
+
+    @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true)
+    private void hrbclient$noHurtCam(MatrixStack matrices, float tickDelta, CallbackInfo ci) {
+        if (HrbClient.MODULES != null && HrbClient.MODULES.noRender.isEnabled() && HrbClient.MODULES.noRender.hideHurtCam) {
+            ci.cancel();
+        }
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/mixin/HeldItemRendererMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.HrbClient;
+import dev.hrbclient.module.impl.HandViewModule;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.item.HeldItemRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.Hand;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(HeldItemRenderer.class)
+public class HeldItemRendererMixin {
+    @Inject(method = "renderFirstPersonItem", at = @At("HEAD"))
+    private void hrbclient$handView(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand,
+                                   float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices,
+                                   VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
+        if (HrbClient.MODULES == null || !HrbClient.MODULES.handView.isEnabled()) return;
+        HandViewModule hv = HrbClient.MODULES.handView;
+        if (hand == Hand.MAIN_HAND) {
+            matrices.translate(hv.mainX, hv.mainY, hv.mainZ);
+            matrices.scale(hv.mainScale, hv.mainScale, hv.mainScale);
+        } else {
+            matrices.translate(hv.offX, hv.offY, hv.offZ);
+            matrices.scale(hv.offScale, hv.offScale, hv.offScale);
+        }
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/mixin/InGameHudMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.HrbClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.hud.InGameHud;
+import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.Identifier;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(InGameHud.class)
+public class InGameHudMixin {
+    @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
+    private void hrbclient$customCrosshair(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
+        if (HrbClient.MODULES != null && HrbClient.MODULES.crosshair.isEnabled()) {
+            HrbClient.MODULES.crosshair.renderCrosshair(context, context.getScaledWindowWidth(), context.getScaledWindowHeight());
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderVignetteOverlay", at = @At("HEAD"), cancellable = true)
+    private void hrbclient$noVignette(DrawContext context, Entity entity, CallbackInfo ci) {
+        if (HrbClient.MODULES != null && HrbClient.MODULES.noRender.isEnabled() && HrbClient.MODULES.noRender.hideVignette) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderOverlay", at = @At("HEAD"), cancellable = true)
+    private void hrbclient$noPumpkin(DrawContext context, Identifier texture, float opacity, CallbackInfo ci) {
+        if (HrbClient.MODULES != null && HrbClient.MODULES.noRender.isEnabled() && HrbClient.MODULES.noRender.hidePumpkin
+                && texture.getPath().contains("pumpkinblur")) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderPortalOverlay", at = @At("HEAD"), cancellable = true)
+    private void hrbclient$noPortal(DrawContext context, float nauseaStrength, CallbackInfo ci) {
+        if (HrbClient.MODULES != null && HrbClient.MODULES.noRender.isEnabled() && HrbClient.MODULES.noRender.hidePortal) {
+            ci.cancel();
+        }
+    }
+}
+==================== FILE: src/main/java/dev/hrbclient/mixin/InGameOverlayRendererMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.HrbClient;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.hud.InGameOverlayRenderer;
+import net.minecraft.client.texture.Sprite;
+import net.minecraft.client.util.math.MatrixStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(InGameOverlayRenderer.class)
+public class InGameOverlayRendererMixin {
+    @Inject(method = "renderFireOverlay", at = @At("HEAD"), cancellable = true)
+    private static void hrbclient$fireOverlay(MinecraftClient client, MatrixStack matrices, CallbackInfo ci) {
+        if (HrbClient.MODULES == null) return;
+        if (HrbClient.MODULES.noRender.isEnabled() && HrbClient.MODULES.noRender.hideFire) {
+            ci.cancel();
+            return;
+        }
+        if (HrbClient.MODULES.lowFire.isEnabled()) {
+            matrices.translate(0.0f, HrbClient.MODULES.lowFire.offsetY, 0.0f);
+        }
+    }
+
+    @Inject(method = "renderUnderwaterOverlay", at = @At("HEAD"), cancellable = true)
+    private static void hrbclient$underwater(MinecraftClient client, MatrixStack matrices, CallbackInfo ci) {
+        if (HrbClient.MODULES != null && HrbClient.MODULES.noRender.isEnabled() && HrbClient.MODULES.noRender.hideUnderwater) {
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderInWallOverlay", at = @At("HEAD"), cancellable = true)
+    private static void hrbclient$inWall(Sprite sprite, MatrixStack matrices, CallbackInfo ci) {
+        if (HrbClient.MODULES != null && HrbClient.MODULES.noRender.isEnabled() && HrbClient.MODULES.noRender.hideWall) {
+            ci.cancel();
+        }
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/mixin/LightmapTextureManagerMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.HrbClient;
+import net.minecraft.client.render.LightmapTextureManager;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
+@Mixin(LightmapTextureManager.class)
+public class LightmapTextureManagerMixin {
+    @ModifyVariable(method = "update", at = @At("STORE"), ordinal = 6)
+    private float hrbclient$fullbright(float gamma) {
+        if (HrbClient.MODULES != null && HrbClient.MODULES.fullbright.isEnabled()) {
+            return 100.0f;
+        }
+        return gamma;
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/mixin/MouseMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.module.impl.FreeLookModule;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Mouse;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(Mouse.class)
+public class MouseMixin {
+    @Shadow @Final private MinecraftClient client;
+    @Shadow private double cursorDeltaX;
+    @Shadow private double cursorDeltaY;
+
+    @Inject(method = "updateMouse", at = @At("HEAD"), cancellable = true)
+    private void hrbclient$freeLookMouse(double timeDelta, CallbackInfo ci) {
+        if (FreeLookModule.active && this.client.player != null) {
+            double sens = this.client.options.getMouseSensitivity().getValue() * 0.6 + 0.2;
+            double mult = sens * sens * sens * 8.0 * 0.15;
+            FreeLookModule.cameraYaw += (float) (this.cursorDeltaX * mult);
+            FreeLookModule.cameraPitch += (float) (this.cursorDeltaY * mult);
+            FreeLookModule.cameraPitch = Math.max(-90.0f, Math.min(90.0f, FreeLookModule.cameraPitch));
+            this.cursorDeltaX = 0.0;
+            this.cursorDeltaY = 0.0;
+            ci.cancel();
+        }
+    }
+}
+==================== FILE: src/main/java/dev/hrbclient/mixin/AbstractClientPlayerEntityMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.HrbClient;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.util.SkinTextures;
+import net.minecraft.util.Identifier;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(AbstractClientPlayerEntity.class)
+public class AbstractClientPlayerEntityMixin {
+    @Inject(method = "getSkinTextures", at = @At("RETURN"), cancellable = true)
+    private void hrbclient$overrideSkin(CallbackInfoReturnable<SkinTextures> cir) {
+        if (HrbClient.MODULES == null || !HrbClient.MODULES.customSkin.isEnabled()) return;
+        Identifier customSkin = HrbClient.CUSTOM_ASSETS.getLoadedSkinId();
+        if (customSkin == null) return;
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player != null && ((Object) this) == mc.player) {
+            SkinTextures orig = cir.getReturnValue();
+            SkinTextures.Model model = HrbClient.CUSTOM_ASSETS.isSlimSkin()
+                    ? SkinTextures.Model.SLIM
+                    : SkinTextures.Model.WIDE;
+            cir.setReturnValue(new SkinTextures(
+                    customSkin,
+                    orig.textureUrl(),
+                    orig.capeTexture(),
+                    orig.elytraTexture(),
+                    model,
+                    orig.secure()
+            ));
+        }
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/mixin/CameraMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.module.impl.FreeLookModule;
+import net.minecraft.client.render.Camera;
+import net.minecraft.entity.Entity;
+import net.minecraft.world.BlockView;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(Camera.class)
+public abstract class CameraMixin {
+    @Shadow protected abstract void setRotation(float yaw, float pitch);
+
+    @Inject(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;setRotation(FF)V", shift = At.Shift.AFTER))
+    private void hrbclient$freeLook(BlockView area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) {
+        if (FreeLookModule.active) {
+            this.setRotation(FreeLookModule.cameraYaw, FreeLookModule.cameraPitch);
+        }
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/mixin/ClientPlayerEntityMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.HrbClient;
+import dev.hrbclient.module.impl.AutoReconnectModule;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(ClientPlayerEntity.class)
+public class ClientPlayerEntityMixin {
+    @Shadow @Final protected MinecraftClient client;
+
+    @Inject(method = "tickMovement", at = @At("HEAD"))
+    private void hrbclient$toggleSprint(CallbackInfo ci) {
+        if (HrbClient.MODULES != null && HrbClient.MODULES.toggleSprint.isEnabled()) {
+            ClientPlayerEntity self = (ClientPlayerEntity) (Object) this;
+            if (self.input != null && self.input.movementForward > 0 && !self.isSneaking() && !self.horizontalCollision) {
+                self.setSprinting(true);
+            }
+        }
+        if (this.client.getCurrentServerEntry() != null) {
+            AutoReconnectModule.lastServer = this.client.getCurrentServerEntry();
+        }
+    }
+}
 
 
