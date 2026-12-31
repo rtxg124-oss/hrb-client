@@ -1388,7 +1388,6 @@ public class GameRendererMixin {
 package dev.hrbclient.mixin;
 
 import dev.hrbclient.HrbClient;
-import dev.hrbclient.module.impl.HandViewModule;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
