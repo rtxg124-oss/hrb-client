@@ -1615,12 +1615,7 @@ public abstract class CameraMixin {
     @Shadow protected abstract void setRotation(float yaw, float pitch);
 
     @Inject(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;setRotation(FF)V", shift = At.Shift.AFTER))
-    private void hrbclient$freeLook(BlockView area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) {
-        if (FreeLookModule.active) {
-            this.setRotation(FreeLookModule.cameraYaw, FreeLookModule.cameraPitch);
-        }
-    }
-}
+    private void hrbclient$freeLook(BlockView area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) 
 
 ==================== FILE: src/main/java/dev/hrbclient/mixin/ClientPlayerEntityMixin.java ====================
 package dev.hrbclient.mixin;
