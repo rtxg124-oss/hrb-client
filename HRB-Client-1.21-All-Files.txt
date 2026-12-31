@@ -1654,5 +1654,24 @@ public class ClientPlayerEntityMixin {
         }
     }
 }
+==================== FILE: src/main/java/dev/hrbclient/module/impl/CustomSkinModule.java ====================
+package dev.hrbclient.module.impl;
+
+import dev.hrbclient.HrbClient;
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+
+public class CustomSkinModule extends Module {
+    public CustomSkinModule() {
+        super("Custom Skin", "Paste a .png path in Custom tab to override your skin", Category.CUSTOM, true);
+    }
+
+    @Override
+    protected void onEnable() {
+        if (HrbClient.CUSTOM_ASSETS != null) {
+            HrbClient.CUSTOM_ASSETS.loadSkinFromPath(HrbClient.CUSTOM_ASSETS.getSkinPath(), false);
+        }
+    }
+}
 
 
