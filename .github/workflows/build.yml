@@ -1,4 +1,4 @@
-name Build HRB Client 1.21
+name: Build HRB Client 1.21
 
 on:
   workflow_dispatch:
