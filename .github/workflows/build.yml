@@ -1,0 +1,49 @@
+name: Build HRB Client 1.21
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack source files
+        run: |
+          python3 - << 'EOF'
+          import os, re
+          raw = open("HRB-Client-1.21-All-Files.txt", "r", encoding="utf-8").read()
+          parts = re.split(r"^==================== FILE: (.+?) ====================$", raw, flags=re.MULTILINE)
+          for i in range(1, len(parts), 2):
+              rel = parts[i].strip()
+              if rel == "gradle/wrapper/gradle-wrapper.properties":
+                  continue
+              os.makedirs(os.path.dirname(rel) or ".", exist_ok=True)
+              with open(rel, "w", encoding="utf-8") as f:
+                  f.write(parts[i+1].lstrip("\n"))
+          print("Unpacked successfully!")
+          EOF
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build JAR
+        run: gradle build
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: hrbclient-1.21-jar
+          path: build/libs/*.jar
