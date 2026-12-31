@@ -1,0 +1,1355 @@
+HRB CLIENT (Minecraft 1.21 - Fabric) - TOAN BO MA NGUON
+Huong dan nhanh tren dien thoai:
+1. Ban co the tao repository moi tren GitHub (hoac dung may tinh sau).
+2. Tao tung file theo dung duong dan ben duoi (=== FILE: ... ===).
+3. Them workflow GitHub Actions de tu dong build ra file .jar (neu khong co may tinh).
+
+==================== FILE: LICENSE ====================
+MIT License
+Copyright (c) 2026 HRB Client
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software.
+
+==================== FILE: README.md ====================
+# HRB Client (Minecraft 1.21 — Fabric)
+
+Bộ mã nguồn Fabric Client riêng cho **Minecraft 1.21** (Java 21, Yarn mappings).
+
+## Tính năng có sẵn
+- **ClickGUI** (`Right Shift`) + tự lưu cấu hình tại `config/hrbclient/config.json`
+- **HUD:** FPS, tọa độ XYZ (kèm tọa độ quy đổi Nether/Overworld), Ping (ms), Đồng hồ, **Keystrokes** (WASD, LMB, RMB, Space)
+- **Visual:** Fullbright, **Zoom** (giữ phím `C`), Low Fire, Custom Crosshair, **No Render** (ẩn lửa, nước, tường, hurt cam, bí ngô, vignette, portal), **Hand View** (chỉnh vị trí X/Y và kích thước tay cầm)
+- **Utility:** Toggle Sprint, Auto Reconnect (đếm ngược tự kết nối lại), **FreeLook** (giữ `Left Alt` xoay camera tự do), **FPS Booster** (chuyển nhanh sang cài đặt đồ họa nhẹ)
+- **Custom (có ô dán đường dẫn file `.png` trực tiếp trong tab Custom):**
+  - **Custom Skin** (hỗ trợ Wide/Slim, nạp trực tiếp không cần restart game)
+  - **Custom Totem** (`totem_of_undying.png`)
+  - **Custom Pickaxe** (chọn loại cuốc hoặc `ALL` cho tất cả cuốc)
+  - **Custom Sword** (chọn loại kiếm hoặc `ALL` cho tất cả kiếm)
+
+## Cách build thành file `.jar`
+1. Cài **JDK 21** (khuyến nghị Eclipse Temurin 21) và đảm bảo có Internet để Gradle tải thư viện Minecraft 1.21.
+2. Mở dự án trong **IntelliJ IDEA** (hoặc terminal tại thư mục gốc) rồi chạy:
+   - Nếu có sẵn Gradle: `gradle build`
+   - Hoặc tạo wrapper rồi build: `gradle wrapper --gradle-version 8.10.2` rồi `./gradlew build` (Windows: `gradlew.bat build`).
+3. File `.jar` hoàn chỉnh sẽ nằm ở `build/libs/hrbclient-1.21-1.0.0.jar`.
+4. Chép file đó cùng **Fabric API (1.21)** vào thư mục `.minecraft/mods/`.
+
+## Cách dùng Custom Skin / Totem / Pickaxe / Sword
+1. Vào game, nhấn **Right Shift** -> chọn tab **Custom**.
+2. Dán đường dẫn file ảnh `.png` vào ô tương ứng (hỗ trợ `Ctrl+V`), **hoặc** bấm **Open Custom Folder** rồi chép ảnh vào `config/hrbclient/custom/` và chỉ cần gõ tên file (vd: `cat_totem.png`).
+3. Bấm **Load** (cho Skin) hoặc **Apply & Reload Items** (cho Totem / Pickaxe / Sword). Client sẽ tự tạo và nạp resource pack `HRBClient_Custom`.
+
+==================== FILE: build.gradle ====================
+plugins {
+    id 'fabric-loom' version '1.7-SNAPSHOT'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = "UTF-8"
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+    inputs.property "archivesName", project.base.archivesName
+    from("LICENSE") {
+        rename { "${it}_${inputs.properties.archivesName}"}
+    }
+}
+
+==================== FILE: gradle.properties ====================
+org.gradle.jvmargs=-Xmx2G
+org.gradle.parallel=true
+
+minecraft_version=1.21
+yarn_mappings=1.21+build.9
+loader_version=0.16.10
+fabric_version=0.102.0+1.21
+
+mod_version=1.0.0
+maven_group=dev.hrbclient
+archives_base_name=hrbclient-1.21
+
+==================== FILE: settings.gradle ====================
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'hrbclient'
+
+==================== FILE: gradle/wrapper/gradle-wrapper.properties ====================
+distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.10.2-bin.zip
+networkTimeout=10000
+validateDistributionUrl=true
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+
+==================== FILE: src/main/resources/fabric.mod.json ====================
+{
+  "schemaVersion": 1,
+  "id": "hrbclient",
+  "version": "${version}",
+  "name": "HRB Client",
+  "description": "Custom Fabric 1.21 PvP/QoL/Visual Client with HUD, Keystrokes, HandView, FPS Boost, NoRender, and Custom Skin/Totem/Pickaxe/Sword loader.",
+  "authors": ["You"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.hrbclient.HrbClient"
+    ]
+  },
+  "mixins": [
+    "hrbclient.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "fabric-api": "*",
+    "minecraft": "1.21",
+    "java": ">=21"
+  }
+}
+
+==================== FILE: src/main/resources/hrbclient.mixins.json ====================
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.hrbclient.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractClientPlayerEntityMixin",
+    "CameraMixin",
+    "ClientPlayerEntityMixin",
+    "DisconnectedScreenMixin",
+    "GameRendererMixin",
+    "HeldItemRendererMixin",
+    "InGameHudMixin",
+    "InGameOverlayRendererMixin",
+    "LightmapTextureManagerMixin",
+    "MouseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/HrbClient.java ====================
+package dev.hrbclient;
+
+import dev.hrbclient.config.ClientConfig;
+import dev.hrbclient.custom.CustomAssetManager;
+import dev.hrbclient.gui.ClickGuiScreen;
+import dev.hrbclient.module.ModuleManager;
+import dev.hrbclient.module.impl.FreeLookModule;
+import dev.hrbclient.module.impl.ZoomModule;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class HrbClient implements ClientModInitializer {
+    public static final String MOD_ID = "hrbclient";
+    public static final String NAME = "HRB Client";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    public static ModuleManager MODULES;
+    public static ClientConfig CONFIG;
+    public static CustomAssetManager CUSTOM_ASSETS;
+
+    public static KeyBinding CLICK_GUI_KEY;
+    public static KeyBinding ZOOM_KEY;
+    public static KeyBinding FREELOOK_KEY;
+
+    @Override
+    public void onInitializeClient() {
+        MODULES = new ModuleManager();
+        CONFIG = new ClientConfig(MODULES);
+        CUSTOM_ASSETS = new CustomAssetManager();
+
+        CONFIG.load();
+        CUSTOM_ASSETS.ensureFolders();
+        CUSTOM_ASSETS.loadSkinFromPath(CUSTOM_ASSETS.getSkinPath(), false);
+        CUSTOM_ASSETS.rebuildResourcePack(false);
+
+        CLICK_GUI_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.hrbclient.clickgui",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_RIGHT_SHIFT,
+                "category.hrbclient"
+        ));
+
+        ZOOM_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.hrbclient.zoom",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_C,
+                "category.hrbclient"
+        ));
+
+        FREELOOK_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.hrbclient.freelook",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_LEFT_ALT,
+                "category.hrbclient"
+        ));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player == null) return;
+
+            while (CLICK_GUI_KEY.wasPressed()) {
+                if (client.currentScreen == null) {
+                    client.setScreen(new ClickGuiScreen());
+                } else if (client.currentScreen instanceof ClickGuiScreen) {
+                    client.setScreen(null);
+                }
+            }
+
+            ZoomModule.active = MODULES.zoom.isEnabled() && ZOOM_KEY.isPressed() && client.currentScreen == null;
+
+            boolean wantFreeLook = MODULES.freeLook.isEnabled() && FREELOOK_KEY.isPressed() && client.currentScreen == null;
+            if (wantFreeLook && !FreeLookModule.active) {
+                FreeLookModule.cameraYaw = client.player.getYaw();
+                FreeLookModule.cameraPitch = client.player.getPitch();
+            }
+            FreeLookModule.active = wantFreeLook;
+
+            MODULES.onTick(client);
+        });
+
+        HudRenderCallback.EVENT.register((drawContext, renderTickCounter) -> {
+            MODULES.onRenderHud(drawContext, renderTickCounter.getTickDelta(true));
+        });
+
+        LOGGER.info("{} initialized for Minecraft 1.21!", NAME);
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/config/ClientConfig.java ====================
+package dev.hrbclient.config;
+
+import com.google.gson.*;
+import dev.hrbclient.HrbClient;
+import dev.hrbclient.module.Module;
+import dev.hrbclient.module.ModuleManager;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public class ClientConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private final ModuleManager moduleManager;
+    private final Path configDir;
+    private final Path configFile;
+
+    public ClientConfig(ModuleManager moduleManager) {
+        this.moduleManager = moduleManager;
+        this.configDir = FabricLoader.getInstance().getConfigDir().resolve("hrbclient");
+        this.configFile = configDir.resolve("config.json");
+    }
+
+    public Path getConfigDir() {
+        return configDir;
+    }
+
+    public void save() {
+        try {
+            Files.createDirectories(configDir);
+            JsonObject root = new JsonObject();
+
+            JsonObject mods = new JsonObject();
+            for (Module m : moduleManager.getModules()) {
+                JsonObject obj = new JsonObject();
+                obj.addProperty("enabled", m.isEnabled());
+                m.writeConfig(obj);
+                mods.add(m.getName(), obj);
+            }
+            root.add("modules", mods);
+
+            if (HrbClient.CUSTOM_ASSETS != null) {
+                JsonObject custom = new JsonObject();
+                custom.addProperty("skinPath", HrbClient.CUSTOM_ASSETS.getSkinPath());
+                custom.addProperty("slimSkin", HrbClient.CUSTOM_ASSETS.isSlimSkin());
+                custom.addProperty("totemPath", HrbClient.CUSTOM_ASSETS.getTotemPath());
+                custom.addProperty("pickaxePath", HrbClient.CUSTOM_ASSETS.getPickaxePath());
+                custom.addProperty("pickaxeTarget", HrbClient.CUSTOM_ASSETS.getPickaxeTarget());
+                custom.addProperty("swordPath", HrbClient.CUSTOM_ASSETS.getSwordPath());
+                custom.addProperty("swordTarget", HrbClient.CUSTOM_ASSETS.getSwordTarget());
+                root.add("customAssets", custom);
+            }
+
+            Files.writeString(configFile, GSON.toJson(root), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            HrbClient.LOGGER.error("Failed to save config", e);
+        }
+    }
+
+    public void load() {
+        if (!Files.exists(configFile)) return;
+        try {
+            String raw = Files.readString(configFile, StandardCharsets.UTF_8);
+            JsonObject root = JsonParser.parseString(raw).getAsJsonObject();
+
+            if (root.has("modules")) {
+                JsonObject mods = root.getAsJsonObject("modules");
+                for (Module m : moduleManager.getModules()) {
+                    if (mods.has(m.getName())) {
+                        JsonObject obj = mods.getAsJsonObject(m.getName());
+                        if (obj.has("enabled")) {
+                            m.setEnabledSilent(obj.get("enabled").getAsBoolean());
+                        }
+                        m.readConfig(obj);
+                    }
+                }
+            }
+
+            if (root.has("customAssets") && HrbClient.CUSTOM_ASSETS != null) {
+                JsonObject c = root.getAsJsonObject("customAssets");
+                if (c.has("skinPath")) HrbClient.CUSTOM_ASSETS.setSkinPath(c.get("skinPath").getAsString());
+                if (c.has("slimSkin")) HrbClient.CUSTOM_ASSETS.setSlimSkin(c.get("slimSkin").getAsBoolean());
+                if (c.has("totemPath")) HrbClient.CUSTOM_ASSETS.setTotemPath(c.get("totemPath").getAsString());
+                if (c.has("pickaxePath")) HrbClient.CUSTOM_ASSETS.setPickaxePath(c.get("pickaxePath").getAsString());
+                if (c.has("pickaxeTarget")) HrbClient.CUSTOM_ASSETS.setPickaxeTarget(c.get("pickaxeTarget").getAsString());
+                if (c.has("swordPath")) HrbClient.CUSTOM_ASSETS.setSwordPath(c.get("swordPath").getAsString());
+                if (c.has("swordTarget")) HrbClient.CUSTOM_ASSETS.setSwordTarget(c.get("swordTarget").getAsString());
+            }
+        } catch (Exception e) {
+            HrbClient.LOGGER.error("Failed to load config", e);
+        }
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/module/Category.java ====================
+package dev.hrbclient.module;
+
+public enum Category {
+    HUD("HUD"),
+    VISUAL("Visual"),
+    UTILITY("Utility"),
+    CUSTOM("Custom");
+
+    private final String title;
+
+    Category(String title) {
+        this.title = title;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+}
+==================== FILE: src/main/java/dev/hrbclient/module/Module.java ====================
+package dev.hrbclient.module;
+
+import com.google.gson.JsonObject;
+import dev.hrbclient.HrbClient;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+
+public abstract class Module {
+    private final String name;
+    private final String description;
+    private final Category category;
+    private boolean enabled;
+
+    protected Module(String name, String description, Category category, boolean defaultEnabled) {
+        this.name = name;
+        this.description = description;
+        this.category = category;
+        this.enabled = defaultEnabled;
+    }
+
+    public String getName() { return name; }
+    public String getDescription() { return description; }
+    public Category getCategory() { return category; }
+    public boolean isEnabled() { return enabled; }
+
+    public void setEnabled(boolean enabled) {
+        if (this.enabled == enabled) return;
+        this.enabled = enabled;
+        if (enabled) onEnable();
+        else onDisable();
+        if (HrbClient.CONFIG != null) HrbClient.CONFIG.save();
+    }
+
+    public void setEnabledSilent(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    public void toggle() {
+        setEnabled(!enabled);
+    }
+
+    protected void onEnable() {}
+    protected void onDisable() {}
+    public void onTick(MinecraftClient client) {}
+    public void onRenderHud(DrawContext context, float tickDelta) {}
+
+    public void writeConfig(JsonObject obj) {}
+    public void readConfig(JsonObject obj) {}
+}
+
+==================== FILE: src/main/java/dev/hrbclient/module/ModuleManager.java ====================
+package dev.hrbclient.module;
+
+import dev.hrbclient.module.impl.*;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class ModuleManager {
+    private final List<Module> modules = new ArrayList<>();
+
+    public final HudModule hud = register(new HudModule());
+    public final KeystrokesModule keystrokes = register(new KeystrokesModule());
+
+    public final FullbrightModule fullbright = register(new FullbrightModule());
+    public final ZoomModule zoom = register(new ZoomModule());
+    public final LowFireModule lowFire = register(new LowFireModule());
+    public final CustomCrosshairModule crosshair = register(new CustomCrosshairModule());
+    public final NoRenderModule noRender = register(new NoRenderModule());
+    public final HandViewModule handView = register(new HandViewModule());
+
+    public final ToggleSprintModule toggleSprint = register(new ToggleSprintModule());
+    public final AutoReconnectModule autoReconnect = register(new AutoReconnectModule());
+    public final FreeLookModule freeLook = register(new FreeLookModule());
+    public final FpsBoosterModule fpsBooster = register(new FpsBoosterModule());
+
+    public final CustomSkinModule customSkin = register(new CustomSkinModule());
+    public final CustomTotemModule customTotem = register(new CustomTotemModule());
+    public final CustomPickaxeModule customPickaxe = register(new CustomPickaxeModule());
+    public final CustomSwordModule customSword = register(new CustomSwordModule());
+
+    private <T extends Module> T register(T module) {
+        modules.add(module);
+        return module;
+    }
+
+    public List<Module> getModules() {
+        return modules;
+    }
+
+    public List<Module> getByCategory(Category category) {
+        return modules.stream().filter(m -> m.getCategory() == category).collect(Collectors.toList());
+    }
+
+    public void onTick(MinecraftClient client) {
+        for (Module m : modules) {
+            if (m.isEnabled()) m.onTick(client);
+        }
+    }
+
+    public void onRenderHud(DrawContext context, float tickDelta) {
+        for (Module m : modules) {
+            if (m.isEnabled()) m.onRenderHud(context, tickDelta);
+        }
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/module/impl/AutoReconnectModule.java ====================
+package dev.hrbclient.module.impl;
+
+import com.google.gson.JsonObject;
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+import net.minecraft.client.network.ServerInfo;
+
+public class AutoReconnectModule extends Module {
+    public static ServerInfo lastServer = null;
+    public int delaySeconds = 5;
+
+    public AutoReconnectModule() {
+        super("Auto Reconnect", "Reconnect automatically when disconnected", Category.UTILITY, false);
+    }
+
+    @Override
+    public void writeConfig(JsonObject obj) {
+        obj.addProperty("delaySeconds", delaySeconds);
+    }
+
+    @Override
+    public void readConfig(JsonObject obj) {
+        if (obj.has("delaySeconds")) delaySeconds = obj.get("delaySeconds").getAsInt();
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/module/impl/CustomCrosshairModule.java ====================
+package dev.hrbclient.module.impl;
+
+import com.google.gson.JsonObject;
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+import net.minecraft.client.gui.DrawContext;
+
+public class CustomCrosshairModule extends Module {
+    public int size = 5;
+    public int gap = 2;
+    public int thickness = 1;
+    public boolean dot = true;
+    public int color = 0xFF00FFB2;
+
+    public CustomCrosshairModule() {
+        super("Crosshair", "Custom colored crosshair", Category.VISUAL, false);
+    }
+
+    public void renderCrosshair(DrawContext ctx, int width, int height) {
+        int cx = width / 2;
+        int cy = height / 2;
+        int half = thickness / 2;
+
+        // Top
+        ctx.fill(cx - half, cy - gap - size, cx - half + thickness, cy - gap, color);
+        // Bottom
+        ctx.fill(cx - half, cy + gap, cx - half + thickness, cy + gap + size, color);
+        // Left
+        ctx.fill(cx - gap - size, cy - half, cx - gap, cy - half + thickness, color);
+        // Right
+        ctx.fill(cx + gap, cy - half, cx + gap + size, cy - half + thickness, color);
+
+        if (dot) {
+            ctx.fill(cx - half, cy - half, cx - half + thickness, cy - half + thickness, color);
+        }
+    }
+
+    @Override
+    public void writeConfig(JsonObject obj) {
+        obj.addProperty("size", size);
+        obj.addProperty("gap", gap);
+        obj.addProperty("thickness", thickness);
+        obj.addProperty("dot", dot);
+        obj.addProperty("color", color);
+    }
+
+    @Override
+    public void readConfig(JsonObject obj) {
+        if (obj.has("size")) size = obj.get("size").getAsInt();
+        if (obj.has("gap")) gap = obj.get("gap").getAsInt();
+        if (obj.has("thickness")) thickness = obj.get("thickness").getAsInt();
+        if (obj.has("dot")) dot = obj.get("dot").getAsBoolean();
+        if (obj.has("color")) color = obj.get("color").getAsInt();
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/module/impl/CustomPickaxeModule.java ====================
+package dev.hrbclient.module.impl;
+
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+
+public class CustomPickaxeModule extends Module {
+    public CustomPickaxeModule() {
+        super("Custom Pickaxe", "Paste a .png path in Custom tab for pickaxes", Category.CUSTOM, true);
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/module/impl/CustomSkinModule.java ====================
+package dev.hrbclient.module.impl;
+
+import dev.hrbclient.HrbClient;
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+
+public class CustomSkinModule extends Module {
+    public CustomSkinModule() {
+        super("Custom Skin", "Paste a .png path in Custom tab to override your skin", Category.CUSTOM, true);
+    }
+
+    @Override
+    protected void onEnable() {
+        if (HrbClient.CUSTOM_ASSETS != null) {
+            ==================== FILE: src/main/java/dev/hrbclient/module/impl/HudModule.java ====================
+package dev.hrbclient.module.impl;
+
+import com.google.gson.JsonObject;
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.world.World;
+
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+
+public class HudModule extends Module {
+    public boolean showFps = true;
+    public boolean showCoords = true;
+    public boolean showPing = true;
+    public boolean showClock = true;
+    private static final DateTimeFormatter CLOCK_FMT = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+    public HudModule() {
+        super("HUD Info", "FPS, Coordinates, Ping & Clock overlay", Category.HUD, true);
+    }
+
+    @Override
+    public void onRenderHud(DrawContext ctx, float tickDelta) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || mc.options.hudHidden) return;
+        TextRenderer tr = mc.textRenderer;
+
+        List<String> lines = new ArrayList<>();
+        if (showFps) {
+            lines.add("FPS: " + mc.getCurrentFps());
+        }
+        if (showPing && mc.getNetworkHandler() != null) {
+            PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+            int ping = entry != null ? entry.getLatency() : 0;
+            lines.add("Ping: " + ping + " ms");
+        }
+        if (showClock) {
+            lines.add("Time: " + LocalTime.now().format(CLOCK_FMT));
+        }
+        if (showCoords) {
+            int x = (int) Math.floor(mc.player.getX());
+            int y = (int) Math.floor(mc.player.getY());
+            int z = (int) Math.floor(mc.player.getZ());
+            lines.add(String.format("XYZ: %d / %d / %d", x, y, z));
+            if (mc.world != null) {
+                if (mc.world.getRegistryKey() == World.OVERWORLD) {
+                    lines.add(String.format("Nether: %d / %d", x / 8, z / 8));
+                } else if (mc.world.getRegistryKey() == World.NETHER) {
+                    lines.add(String.format("Overworld: %d / %d", x * 8, z * 8));
+                }
+            }
+        }
+
+        int y = 6;
+        for (String line : lines) {
+            int w = tr.getWidth(line);
+            ctx.fill(4, y - 1, 8 + w, y + 9, 0x800D1117);
+            ctx.drawTextWithShadow(tr, line, 6, y, 0xFFE6EDF3);
+            y += 12;
+        }
+    }
+
+    @Override
+    public void writeConfig(JsonObject obj) {
+        obj.addProperty("showFps", showFps);
+        obj.addProperty("showCoords", showCoords);
+        obj.addProperty("showPing", showPing);
+        obj.addProperty("showClock", showClock);
+    }
+
+    @Override
+    public void readConfig(JsonObject obj) {
+        if (obj.has("showFps")) showFps = obj.get("showFps").getAsBoolean();
+        if (obj.has("showCoords")) showCoords = obj.get("showCoords").getAsBoolean();
+        if (obj.has("showPing")) showPing = obj.get("showPing").getAsBoolean();
+        if (obj.has("showClock")) showClock = obj.get("showClock").getAsBoolean();
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/module/impl/KeystrokesModule.java ====================
+package dev.hrbclient.module.impl;
+
+import com.google.gson.JsonObject;
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+
+public class KeystrokesModule extends Module {
+    public int x = 6;
+    public int y = 80;
+
+    public KeystrokesModule() {
+        super("Keystrokes", "Shows WASD, LMB, RMB & Space", Category.HUD, true);
+    }
+
+    @Override
+    public void onRenderHud(DrawContext ctx, float tickDelta) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || mc.options.hudHidden) return;
+        TextRenderer tr = mc.textRenderer;
+
+        int s = 20;
+        int g = 2;
+        drawKey(ctx, tr, "W", x + s + g, y, s, s, mc.options.forwardKey.isPressed());
+        drawKey(ctx, tr, "A", x, y + s + g, s, s, mc.options.leftKey.isPressed());
+        drawKey(ctx, tr, "S", x + s + g, y + s + g, s, s, mc.options.backKey.isPressed());
+        drawKey(ctx, tr, "D", x + (s + g) * 2, y + s + g, s, s, mc.options.rightKey.isPressed());
+
+        int mouseW = (s * 3 + g * 2 - g) / 2;
+        drawKey(ctx, tr, "LMB", x, y + (s + g) * 2, mouseW, 18, mc.options.attackKey.isPressed());
+        drawKey(ctx, tr, "RMB", x + mouseW + g, y + (s + g) * 2, mouseW, 18, mc.options.useKey.isPressed());
+
+        drawKey(ctx, tr, "SPACE", x, y + (s + g) * 2 + 20, s * 3 + g * 2, 14, mc.options.jumpKey.isPressed());
+    }
+
+    private void drawKey(DrawContext ctx, TextRenderer tr, String label, int kx, int ky, int kw, int kh, boolean pressed) {
+        int bg = pressed ? 0xCCF0F6FC : 0x800D1117;
+        int fg = pressed ? 0xFF0D1117 : 0xFFE6EDF3;
+        ctx.fill(kx, ky, kx + kw, ky + kh, bg);
+        int tx = kx + (kw - tr.getWidth(label)) / 2;
+        int ty = ky + (kh - 8) / 2 + 1;
+        ctx.drawText(tr, label, tx, ty, fg, false);
+    }
+
+    @Override
+    public void writeConfig(JsonObject obj) {
+        obj.addProperty("x", x);
+        obj.addProperty("y", y);
+    }
+
+    @Override
+    public void readConfig(JsonObject obj) {
+        if (obj.has("x")) x = obj.get("x").getAsInt();
+        if (obj.has("y")) y = obj.get("y").getAsInt();
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/module/impl/LowFireModule.java ====================
+package dev.hrbclient.module.impl;
+
+import com.google.gson.JsonObject;
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+
+public class LowFireModule extends Module {
+    public float offsetY = -0.30f;
+
+    public LowFireModule() {
+        super("Low Fire", "Lowers first-person fire overlay", Category.VISUAL, true);
+    }
+
+    @Override
+    public void writeConfig(JsonObject obj) {
+        obj.addProperty("offsetY", offsetY);
+    }
+
+    @Override
+    public void readConfig(JsonObject obj) {
+        if (obj.has("offsetY")) offsetY = obj.get("offsetY").getAsFloat();
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/module/impl/NoRenderModule.java ====================
+package dev.hrbclient.module.impl;
+
+import com.google.gson.JsonObject;
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+
+public class NoRenderModule extends Module {
+    public boolean hideFire = false;
+    public boolean hideUnderwater = true;
+    public boolean hideWall = true;
+    public boolean hideHurtCam = true;
+    public boolean hidePumpkin = true;
+    public boolean hideVignette = true;
+    public boolean hidePortal = true;
+
+    public NoRenderModule() {
+        super("No Render", "Hide overlays (hurt cam, pumpkin, vignette, water)", Category.VISUAL, true);
+    }
+
+    @Override
+    public void writeConfig(JsonObject obj) {
+        obj.addProperty("hideFire", hideFire);
+        obj.addProperty("hideUnderwater", hideUnderwater);
+        obj.addProperty("hideWall", hideWall);
+        obj.addProperty("hideHurtCam", hideHurtCam);
+        obj.addProperty("hidePumpkin", hidePumpkin);
+        obj.addProperty("hideVignette", hideVignette);
+        obj.addProperty("hidePortal", hidePortal);
+    }
+
+    @Override
+    public void readConfig(JsonObject obj) {
+        if (obj.has("hideFire")) hideFire = obj.get("hideFire").getAsBoolean();
+        if (obj.has("hideUnderwater")) hideUnderwater = obj.get("hideUnderwater").getAsBoolean();
+        if (obj.has("hideWall")) hideWall = obj.get("hideWall").getAsBoolean();
+        if (obj.has("hideHurtCam")) hideHurtCam = obj.get("hideHurtCam").getAsBoolean();
+        if (obj.has("hidePumpkin")) hidePumpkin = obj.get("hidePumpkin").getAsBoolean();
+        if (obj.has("hideVignette")) hideVignette = obj.get("hideVignette").getAsBoolean();
+        if (obj.has("hidePortal")) hidePortal = obj.get("hidePortal").getAsBoolean();
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/module/impl/ToggleSprintModule.java ====================
+package dev.hrbclient.module.impl;
+
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+
+public class ToggleSprintModule extends Module {
+    public ToggleSprintModule() {
+        super("Toggle Sprint", "Automatically sprint while moving forward", Category.UTILITY, true);
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/module/impl/ZoomModule.java ====================
+package dev.hrbclient.module.impl;
+
+import com.google.gson.JsonObject;
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+
+public class ZoomModule extends Module {
+    public static boolean active = false;
+    public double fovMultiplier = 0.25;
+
+    public ZoomModule() {
+        super("Zoom", "Hold C to zoom camera smoothly", Category.VISUAL, true);
+    }
+
+    @Override
+    public void writeConfig(JsonObject obj) {
+        obj.addProperty("fovMultiplier", fovMultiplier);
+    }
+
+    @Override
+    public void readConfig(JsonObject obj) {
+        if (obj.has("fovMultiplier")) fovMultiplier = obj.get("fovMultiplier").getAsDouble();
+    }
+}
+==================== FILE: src/main/java/dev/hrbclient/custom/CustomAssetManager.java ====================
+package dev.hrbclient.custom;
+
+import dev.hrbclient.HrbClient;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.Util;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.List;
+
+public class CustomAssetManager {
+    private static final Identifier SKIN_ID = Identifier.of("hrbclient", "dynamic/custom_skin");
+
+    public static final List<String> PICKAXES = List.of(
+            "diamond_pickaxe", "netherite_pickaxe", "iron_pickaxe",
+            "golden_pickaxe", "stone_pickaxe", "wooden_pickaxe"
+    );
+    public static final List<String> SWORDS = List.of(
+            "diamond_sword", "netherite_sword", "iron_sword",
+            "golden_sword", "stone_sword", "wooden_sword"
+    );
+
+    private final Path customFolder;
+    private final Path packFolder;
+
+    private String skinPath = "";
+    private boolean slimSkin = false;
+    private String totemPath = "";
+    private String pickaxePath = "";
+    private String pickaxeTarget = "diamond_pickaxe";
+    private String swordPath = "";
+    private String swordTarget = "diamond_sword";
+
+    private Identifier loadedSkinId = null;
+    private String lastStatus = "Ready. Paste a .png file path or drop files in config/hrbclient/custom/";
+
+    public CustomAssetManager() {
+        Path base = FabricLoader.getInstance().getConfigDir().resolve("hrbclient");
+        this.customFolder = base.resolve("custom");
+        this.packFolder = FabricLoader.getInstance().getGameDir().resolve("resourcepacks").resolve("HRBClient_Custom");
+    }
+
+    public void ensureFolders() {
+        try {
+            Files.createDirectories(customFolder);
+            Files.createDirectories(packFolder.resolve("assets/minecraft/textures/item"));
+            String mcmeta = """
+                    {
+                      "pack": {
+                        "pack_format": 34,
+                        "description": "HRB Client Custom Totem / Pickaxe / Sword"
+                      }
+                    }
+                    """;
+            Files.writeString(packFolder.resolve("pack.mcmeta"), mcmeta, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            HrbClient.LOGGER.error("Failed to create custom folders", e);
+        }
+    }
+
+    public void openCustomFolder() {
+        ensureFolders();
+        Util.getOperatingSystem().open(customFolder.toFile());
+    }
+
+    public Path resolveUserPath(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String cleaned = raw.trim().replace("\"", "");
+        Path p = Path.of(cleaned);
+        if (Files.exists(p)) return p;
+        Path inCustom = customFolder.resolve(cleaned);
+        if (Files.exists(inCustom)) return inCustom;
+        return null;
+    }
+
+    public boolean loadSkinFromPath(String rawPath, boolean updateStatus) {
+        this.skinPath = rawPath == null ? "" : rawPath.trim();
+        Path file = resolveUserPath(this.skinPath);
+        if (file == null) {
+            loadedSkinId = null;
+            if (updateStatus) lastStatus = skinPath.isEmpty() ? "Cleared custom skin." : "Skin file not found: " + skinPath;
+            return false;
+        }
+        try (InputStream in = Files.newInputStream(file)) {
+            NativeImage img = NativeImage.read(in);
+            MinecraftClient mc = MinecraftClient.getInstance();
+            mc.execute(() -> {
+                NativeImageBackedTexture tex = new NativeImageBackedTexture(img);
+                mc.getTextureManager().registerTexture(SKIN_ID, tex);
+                loadedSkinId = SKIN_ID;
+            });
+            if (updateStatus) lastStatus = "Loaded custom skin: " + file.getFileName();
+            if (HrbClient.CONFIG != null) HrbClient.CONFIG.save();
+            return true;
+        } catch (Exception e) {
+            loadedSkinId = null;
+            if (updateStatus) lastStatus = "Invalid skin PNG: " + e.getMessage();
+            HrbClient.LOGGER.error("Failed to load custom skin", e);
+            return false;
+        }
+    }
+
+    public void rebuildResourcePack(boolean reloadResources) {
+        ensureFolders();
+        Path itemDir = packFolder.resolve("assets/minecraft/textures/item");
+        try {
+            // Clear old overrides
+            if (Files.exists(itemDir)) {
+                try (DirectoryStream<Path> ds = Files.newDirectoryStream(itemDir, "*.png")) {
+                    for (Path f : ds) Files.deleteIfExists(f);
+                }
+            }
+
+            int copied = 0;
+
+            // Totem
+            if (HrbClient.MODULES.customTotem.isEnabled()) {
+                Path totemFile = resolveUserPath(totemPath);
+                if (totemFile != null) {
+                    Files.copy(totemFile, itemDir.resolve("totem_of_undying.png"), StandardCopyOption.REPLACE_EXISTING);
+                    copied++;
+                }
+            }
+
+            // Pickaxe
+            if (HrbClient.MODULES.customPickaxe.isEnabled()) {
+                Path pickFile = resolveUserPath(pickaxePath);
+                if (pickFile != null) {
+                    if ("ALL".equalsIgnoreCase(pickaxeTarget)) {
+                        for (String name : PICKAXES) {
+                            Files.copy(pickFile, itemDir.resolve(name + ".png"), StandardCopyOption.REPLACE_EXISTING);
+                            copied++;
+                        }
+                    } else {
+                        Files.copy(pickFile, itemDir.resolve(pickaxeTarget + ".png"), StandardCopyOption.REPLACE_EXISTING);
+                        copied++;
+                    }
+                }
+            }
+
+            // Sword
+            if (HrbClient.MODULES.customSword.isEnabled()) {
+                Path swordFile = resolveUserPath(swordPath);
+                if (swordFile != null) {
+                    if ("ALL".equalsIgnoreCase(swordTarget)) {
+                        for (String name : SWORDS) {
+                            Files.copy(swordFile, itemDir.resolve(name + ".png"), StandardCopyOption.REPLACE_EXISTING);
+                            copied++;
+                        }
+                    } else {
+                        Files.copy(swordFile, itemDir.resolve(swordTarget + ".png"), StandardCopyOption.REPLACE_EXISTING);
+                        copied++;
+                    }
+                }
+            }
+
+            if (HrbClient.CONFIG != null) HrbClient.CONFIG.save();
+
+            if (reloadResources) {
+                MinecraftClient mc = MinecraftClient.getInstance();
+                String packId = "file/HRBClient_Custom";
+                mc.getResourcePackManager().scanPacks();
+                if (mc.getResourcePackManager().getProfile(packId) != null) {
+                    mc.getResourcePackManager().enable(packId);
+                }
+                mc.reloadResources();
+                lastStatus = "Applied " + copied + " item texture(s) & reloaded resources!";
+            }
+        } catch (Exception e) {
+            lastStatus = "Error updating resource pack: " + e.getMessage();
+            HrbClient.LOGGER.error("Failed to rebuild custom pack", e);
+        }
+    }
+
+    public Identifier getLoadedSkinId() { return loadedSkinId; }
+    public String getSkinPath() { return skinPath; }
+    public void setSkinPath(String skinPath) { this.skinPath = skinPath == null ? "" : skinPath; }
+    public boolean isSlimSkin() { return slimSkin; }
+    public void setSlimSkin(boolean slimSkin) { this.slimSkin = slimSkin; }
+    public String getTotemPath() { return totemPath; }
+    public void setTotemPath(String totemPath) { this.totemPath = totemPath == null ? "" : totemPath; }
+    public String getPickaxePath() { return pickaxePath; }
+    public void setPickaxePath(String pickaxePath) { this.pickaxePath = pickaxePath == null ? "" : pickaxePath; }
+    public String getPickaxeTarget() { return pickaxeTarget; }
+    public void setPickaxeTarget(String pickaxeTarget) { this.pickaxeTarget = pickaxeTarget == null ? "diamond_pickaxe" : pickaxeTarget; }
+    public String getSwordPath() { return swordPath; }
+    public void setSwordPath(String swordPath) { this.swordPath = swordPath == null ? "" : swordPath; }
+    public String getSwordTarget() { return swordTarget; }
+    public void setSwordTarget(String swordTarget) { this.swordTarget = sword
+==================== FILE: src/main/java/dev/hrbclient/gui/ClickGuiScreen.java ====================
+package dev.hrbclient.gui;
+
+import dev.hrbclient.HrbClient;
+import dev.hrbclient.custom.CustomAssetManager;
+import dev.hrbclient.module.Category;
+import dev.hrbclient.module.Module;
+import dev.hrbclient.module.impl.HandViewModule;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.text.Text;
+
+import java.util.List;
+
+public class ClickGuiScreen extends Screen {
+    private static Category selectedCategory = Category.HUD;
+
+    private TextFieldWidget skinField;
+    private TextFieldWidget totemField;
+    private TextFieldWidget pickaxeField;
+    private TextFieldWidget swordField;
+
+    public ClickGuiScreen() {
+        super(Text.literal("HRB Client"));
+    }
+
+    @Override
+    protected void init() {
+        this.clearChildren();
+        int panelW = 460;
+        int panelH = 300;
+        int left = (this.width - panelW) / 2;
+        int top = (this.height - panelH) / 2;
+
+        // Category tabs
+        Category[] cats = Category.values();
+        int tabW = 90;
+        for (int i = 0; i < cats.length; i++) {
+            Category cat = cats[i];
+            String label = (cat == selectedCategory ? "> " : "") + cat.getTitle();
+            this.addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> {
+                selectedCategory = cat;
+                this.init();
+            }).dimensions(left + 12 + i * (tabW + 6), top + 28, tabW, 20).build());
+        }
+
+        int contentY = top + 60;
+
+        if (selectedCategory == Category.CUSTOM) {
+            buildCustomTab(left + 14, contentY, panelW - 28);
+        } else {
+            List<Module> list = HrbClient.MODULES.getByCategory(selectedCategory);
+            int y = contentY;
+            for (Module m : list) {
+                String state = m.isEnabled() ? "ON" : "OFF";
+                this.addDrawableChild(ButtonWidget.builder(
+                        Text.literal(m.getName() + " : " + state),
+                        b -> {
+                            m.toggle();
+                            b.setMessage(Text.literal(m.getName() + " : " + (m.isEnabled() ? "ON" : "OFF")));
+                        }
+                ).dimensions(left + 14, y, 200, 20).build());
+                y += 24;
+            }
+
+            if (selectedCategory == Category.VISUAL) {
+                buildHandViewButtons(left + 230, contentY);
+            }
+        }
+
+        // Save & Close
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Close"), b -> this.close())
+                .dimensions(left + panelW - 74, top + panelH - 26, 60, 20).build());
+    }
+
+    private void buildHandViewButtons(int x, int y) {
+        HandViewModule hv = HrbClient.MODULES.handView;
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Hand X -"), b -> { hv.mainX -= 0.1f; HrbClient.CONFIG.save(); })
+                .dimensions(x, y + 14, 96, 18).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Hand X +"), b -> { hv.mainX += 0.1f; HrbClient.CONFIG.save(); })
+                .dimensions(x + 102, y + 14, 96, 18).build());
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Hand Y -"), b -> { hv.mainY -= 0.1f; HrbClient.CONFIG.save(); })
+                .dimensions(x, y + 36, 96, 18).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Hand Y +"), b -> { hv.mainY += 0.1f; HrbClient.CONFIG.save(); })
+                .dimensions(x + 102, y + 36, 96, 18).build());
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Scale -"), b -> { hv.mainScale = Math.max(0.2f, hv.mainScale - 0.1f); HrbClient.CONFIG.save(); })
+                .dimensions(x, y + 58, 96, 18).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Scale +"), b -> { hv.mainScale = Math.min(2.5f, hv.mainScale + 0.1f); HrbClient.CONFIG.save(); })
+                .dimensions(x + 102, y + 58, 96, 18).build());
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Reset Hand View"), b -> {
+            hv.mainX = hv.mainY = hv.mainZ = 0f;
+            hv.mainScale = 1.0f;
+            HrbClient.CONFIG.save();
+        }).dimensions(x, y + 80, 198, 18).build());
+    }
+
+    private void buildCustomTab(int x, int y, int width) {
+        CustomAssetManager cm = HrbClient.CUSTOM_ASSETS;
+
+        // 1. Custom Skin
+        skinField = makePathField(x + 86, y, width - 170, cm.getSkinPath(), "Paste skin .png path...");
+        this.addDrawableChild(ButtonWidget.builder(Text.literal(cm.isSlimSkin() ? "Slim" : "Wide"), b -> {
+            cm.setSlimSkin(!cm.isSlimSkin());
+            b.setMessage(Text.literal(cm.isSlimSkin() ? "Slim" : "Wide"));
+            HrbClient.CONFIG.save();
+        }).dimensions(x + width - 78, y, 36, 18).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Load"), b -> {
+            cm.loadSkinFromPath(skinField.getText(), true);
+        }).dimensions(x + width - 38, y, 38, 18).build());
+
+        // 2. Custom Totem
+        int y2 = y + 32;
+        totemField = makePathField(x + 86, y2, width - 90, cm.getTotemPath(), "Paste totem .png path...");
+
+        // 3. Custom Pickaxe
+        int y3 = y + 64;
+        pickaxeField = makePathField(x + 86, y3, width - 176, cm.getPickaxePath(), "Paste pickaxe .png path...");
+        this.addDrawableChild(ButtonWidget.builder(Text.literal(shortName(cm.getPickaxeTarget())), b -> {
+            cm.setPickaxeTarget(cycleTarget(cm.getPickaxeTarget(), CustomAssetManager.PICKAXES));
+            b.setMessage(Text.literal(shortName(cm.getPickaxeTarget())));
+        }).dimensions(x + width - 84, y3, 84, 18).build());
+
+        // 4. Custom Sword
+        int y4 = y + 96;
+        swordField = makePathField(x + 86, y4, width - 176, cm.getSwordPath(), "Paste sword .png path...");
+        this.addDrawableChild(ButtonWidget.builder(Text.literal(shortName(cm.getSwordTarget())), b -> {
+            cm.setSwordTarget(cycleTarget(cm.getSwordTarget(), CustomAssetManager.SWORDS));
+            b.setMessage(Text.literal(shortName(cm.getSwordTarget())));
+        }).dimensions(x + width - 84, y4, 84, 18).build());
+
+        // Action buttons
+        int btnY = y + 132;
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Apply & Reload Items"), b -> {
+            cm.setSkinPath(skinField.getText());
+            cm.setTotemPath(totemField.getText());
+            cm.setPickaxePath(pickaxeField.getText());
+            cm.setSwordPath(swordField.getText());
+            cm.loadSkinFromPath(skinField.getText(), false);
+            cm.rebuildResourcePack(true);
+        }).dimensions(x, btnY, 150, 20).build());
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Open Custom Folder"), b -> {
+            cm.openCustomFolder();
+        }).dimensions(x + 158, btnY, 140, 20).build());
+    }
+
+    private TextFieldWidget makePathField(int x, int y, int w, String initial, String placeholder) {
+        TextFieldWidget field = new TextFieldWidget(this.textRenderer, x, y, w, 18, Text.literal(placeholder));
+        field.setMaxLength(512);
+        field.setText(initial == null ? "" : initial);
+        field.setPlaceholder(Text.literal(placeholder));
+        this.addDrawableChild(field);
+        return field;
+    }
+
+    private String cycleTarget(String current, List<String> list) {
+        if ("ALL".equalsIgnoreCase(current)) return list.get(0);
+        int idx = list.indexOf(current);
+        if (idx < 0 || idx == list.size() - 1) return "ALL";
+        return list.get(idx + 1);
+    }
+
+    private String shortName(String target) {
+        if ("ALL".equalsIgnoreCase(target)) return "All types";
+        return target.replace("_pickaxe", "").replace("_sword", "");
+    }
+
+    @Override
+    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        int panelW = 460;
+        int panelH = 300;
+        int left = (this.width - panelW) / 2;
+        int top = (this.height - panelH) / 2;
+
+        ctx.fill(left, top, left + panelW, top + panelH, 0xE60D1117);
+        ctx.fill(left, top, left + panelW, top + 2, 0xFF00FFB2);
+        ctx.drawTextWithShadow(this.textRenderer, "HRB Client 1.21  (Right Shift to close)", left + 12, top + 10, 0xFFE6EDF3);
+
+        if (selectedCategory == Category.CUSTOM) {
+            int y = top + 65;
+            ctx.drawTextWithShadow(this.textRenderer, "Custom Skin:", left + 14, y, 0xFFC9D1D9);
+            ctx.drawTextWithShadow(this.textRenderer, "Custom Totem:", left + 14, y + 32, 0xFFC9D1D9);
+            ctx.drawTextWithShadow(this.textRenderer, "Custom Pickaxe:", left + 14, y + 64, 0xFFC9D1D9);
+            ctx.drawTextWithShadow(this.textRenderer, "Custom Sword:", left + 14, y + 96, 0xFFC9D1D9);
+
+            ctx.drawTextWithShadow(this.textRenderer, HrbClient.CUSTOM_ASSETS.getLastStatus(), left + 14, top + 224, 0xFF7EE787);
+            ctx.drawTextWithShadow(this.textRenderer, "Tip: Ctrl+V any .png path, or drop PNGs into config/hrbclient/custom/", left + 14, top + 240, 0xFF8B949E);
+        } else if (selectedCategory == Category.VISUAL) {
+            HandViewModule hv = HrbClient.MODULES.handView;
+            ctx.drawTextWithShadow(this.textRenderer, String.format("HandView X:%.1f Y:%.1f S:%.1f", hv.mainX, hv.mainY, hv.mainScale),
+                    left + 230, top + 60, 0xFF79C0FF);
+        }
+
+        super.render(ctx, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/mixin/AbstractClientPlayerEntityMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.HrbClient;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.util.SkinTextures;
+import net.minecraft.util.Identifier;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(AbstractClientPlayerEntity.class)
+public class AbstractClientPlayerEntityMixin {
+    @Inject(method = "getSkinTextures", at = @At("RETURN"), cancellable = true)
+    private void hrbclient$overrideSkin(CallbackInfoReturnable<SkinTextures> cir) {
+        if (HrbClient.MODULES == null || !HrbClient.MODULES.customSkin.isEnabled()) return;
+        Identifier customSkin = HrbClient.CUSTOM_ASSETS.getLoaded
+==================== FILE: src/main/java/dev/hrbclient/mixin/DisconnectedScreenMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.HrbClient;
+import dev.hrbclient.module.impl.AutoReconnectModule;
+import net.minecraft.client.gui.screen.DisconnectedScreen;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.network.ServerAddress;
+import net.minecraft.text.Text;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(DisconnectedScreen.class)
+public abstract class DisconnectedScreenMixin extends Screen {
+    @Shadow @Final private Screen parent;
+    @Unique private int hrbclient$ticksLeft = 100;
+    @Unique private ButtonWidget hrbclient$reconnectBtn;
+
+    protected DisconnectedScreenMixin(Text title) {
+        super(title);
+    }
+
+    @Inject(method = "init", at = @At("TAIL"))
+    private void hrbclient$addReconnect(CallbackInfo ci) {
+        if (AutoReconnectModule.lastServer == null) return;
+        hrbclient$ticksLeft = HrbClient.MODULES.autoReconnect.delaySeconds * 20;
+        hrbclient$reconnectBtn = this.addDrawableChild(ButtonWidget.builder(
+                Text.literal("Reconnect"),
+                b -> hrbclient$connectNow()
+        ).dimensions(this.width / 2 - 100, this.height - 40, 200, 20).build());
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (HrbClient.MODULES == null || !HrbClient.MODULES.autoReconnect.isEnabled() || AutoReconnectModule.lastServer == null) return;
+        if (hrbclient$ticksLeft > 0) {
+            hrbclient$ticksLeft--;
+            if (hrbclient$reconnectBtn != null) {
+                hrbclient$reconnectBtn.setMessage(Text.literal("Reconnecting in " + (hrbclient$ticksLeft / 20 + 1) + "s..."));
+            }
+        } else {
+            hrbclient$connectNow();
+        }
+    }
+
+    @Unique
+    private void hrbclient$connectNow() {
+        if (this.client != null && AutoReconnectModule.lastServer != null) {
+            ConnectScreen.connect(
+                    this.parent,
+                    this.client,
+                    ServerAddress.parse(AutoReconnectModule.lastServer.address),
+                    AutoReconnectModule.lastServer,
+                    false,
+                    null
+            );
+        }
+    }
+}
+
+==================== FILE: src/main/java/dev/hrbclient/mixin/GameRendererMixin.java ====================
+package dev.hrbclient.mixin;
+
+import dev.hrbclient.HrbClient;
+import dev.hrbclient.module.impl.ZoomModule;
+import net.minecraft.client.render.Camera
+
+
